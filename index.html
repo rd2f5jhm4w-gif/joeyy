@@ -437,7 +437,7 @@ function land(kind,v,c,dir,h,pt){ // v: impact speed m/s
  const s=o.s,f=G.f,kick=kind==='kick',elbow=kind==='elbow',knee=kind==='knee',teep=kind==='teep';
  const F=clamp(kick||knee||teep?(v-2)/8:elbow?(v-1.2)/4.6:(v-1.3)/6.2)**1.12,tired=.55+.45*clamp(me.s.st/45);
  const blocked=c.n==='arm',headHit=c.n==='head'||c.n==='neck',torso=c.n==='chest'||c.n==='belly'||c.n==='hips',b=boneOf(c),rp=toRest(b,pt);
- let dmg=(kick?7+25*F:knee?6+20*F:teep?3+9*F:elbow?4+17*F:2+11.5*F)*tired*.74/f.tough;
+ let dmg=(kick?7+25*F:knee?6+20*F:teep?3+9*F:elbow?4+17*F:2+11.5*F)*tired*.74/f.tough*(kick||knee||teep?.85:.6)*(o.mode==='ground'&&!kick?.85:1);
  // body reaction: impulse goes to the nearest joints and those muscles go slack for a moment
  const J=(kick?5+8.5*F:knee?4+7*F:teep?6+4*F:1.2+6.2*F),slack=1-.88*F;
  if(headHit){push(I.F,dir,J*.9);push(I.H,dir,J*.75);push(I.N,dir,J*.35);push(I.SL,dir,J*.18);push(I.SR,dir,J*.18);soft[2]=soft[3]=min(soft[2],slack);soft[1]=min(soft[1],1-.6*F);if(F>.5)for(const i of [6,7,8,9])soft[i]=min(soft[i],.5)}
@@ -467,10 +467,10 @@ function land(kind,v,c,dir,h,pt){ // v: impact speed m/s
  else{Net.hit(dmg,F,'leg',kick,h?h.s:'R');const vi=nearV(mBody,rp);paint(mBody,T(mBody.rest[vi*3],mBody.rest[vi*3+1],mBody.rest[vi*3+2]),.095,{bruise:.26+.42*F});s.leg=max(0,s.leg-dmg*.95);Snd.roar(F*.35);if(s.leg<=0&&o.mode==='stand'){s.leg=34;floorHim(T(0,0,0),'His leg gives out')}}}
 function hurtHim(d,F,z,dir){if(Net.on)return;const s=o.s;s.hp-=d;s.hpm=max(30,s.hpm-d*.42);s.acc+=d;if(G.phase!=='fight')return;
  if(s.acc>19&&s.stun<=0&&o.mode==='stand'){Snd.ooh(.7,1);s.stun=1.7;toast('He is hurt!');Snd.roar(1);o.stag=1.1;o.kn.addScaledVector(dir,1.5)}
- const slam=z==='slam',flash=z==='chin'&&F>.88&&random()<.07;
+ const slam=z==='slam',flash=z==='chin'&&F>.88&&o.mode==='stand'&&random()<.03;
  if(s.hp<=0||flash){if(o.mode==='ground'||o.mode==='down')return finish('me',slam?'Knockout, slam':o.mode==='ground'?'TKO, ground and pound':'TKO');
-  if(flash||F>.72&&s.hpm<62||s.kd>=2){o.limp=0;soft.fill(.05);for(let i=0;i<18;i++)o.v[i].addScaledVector(dir,.9*(i<6?1:.2));const g=guardPiece;g.visible=true;g.position.copy(o.x[3]);g.userData.v.copy(dir).multiplyScalar(2.2).add(T(rnd(-1,1),1.7,rnd(-1,1)));return finish('me','Knockout')}
-  s.kd++;s.hp=26;floorHim(dir,'Knockdown!')}}
+  if(flash||F>.72&&s.hpm<62&&s.kd>=1||s.kd>=2){o.limp=0;soft.fill(.05);for(let i=0;i<18;i++)o.v[i].addScaledVector(dir,.9*(i<6?1:.2));const g=guardPiece;g.visible=true;g.position.copy(o.x[3]);g.userData.v.copy(dir).multiplyScalar(2.2).add(T(rnd(-1,1),1.7,rnd(-1,1)));return finish('me','Knockout')}
+  s.kd++;s.hp=38;floorHim(dir,'Knockdown!')}}
 // A knockdown is not a knockout: he falls, stays awake, covers up and climbs back to his feet.
 // sit: lands on his backside. knee: drops to a knee and a hand. tumble: rolls backwards, then up through a knee.
 function floorHim(dir,msg){if(Net.on)return;Rec.mark(5,msg,1.1);Snd.ooh(1,1);G.tot.me.kd++;G.rs[0]+=14;o.mode='down';o.dk=msg==='Knockdown!'?pick(['sit','knee','tumble','tumble']):msg.startsWith('His leg')?'knee':pick(['knee','sit']);o.dt=0;o.tm=rnd(2.5,3.6)-S.diff*.3+(o.dk==='tumble'?.7:0);o.limp=.1;o.atk=null;o.queue=[];s0();soft.fill(.2);const back=o.dk==='knee'?.35:1.5;for(let i=0;i<6;i++)o.v[i].addScaledVector(dir,back);o.v[0].y-=.8;if(o.dk!=='knee')for(const i of [12,13,14,15])o.v[i].addScaledVector(dir,-.7);
@@ -480,14 +480,14 @@ const release=()=>{for(const h of [me.H.L,me.H.R])h.grab=-1};
 const VR=()=>renderer.xr.isPresenting;
 
 /* ---------- him landing one on you ---------- */
-function takeHit(a,F,at,blocked){const s=me.s,d=a.raw!=null?a.raw:a.dmg*D().dmg*(.7+.5*F)*(o.s.st<30?.7:1);G.idle=0;
+function takeHit(a,F,at,blocked){const s=me.s,d=a.raw!=null?a.raw:a.dmg*(a.k==='kick'?1:G.pos==='bottom'?.6:.7)*D().dmg*(.7+.5*F)*(o.s.st<30?.7:1);G.idle=0;
  if(blocked){Snd.block();s.st-=d*.45;if(blocked!==1){pulse(blocked,.45,60);paint(MB.m,T((blocked.s==='L'?1:-1)*rnd(.43,.53),rnd(1.1,1.19),.03),.05,{bruise:.12+.25*F})}else pulse2(.4,70);s.hp-=at==='head'?d*.12:0;G.tot.me.blocked++;G.esc+=.04;return}
  G.tot.op.landed++;G.tot.op.dmg+=d;G.rs[1]+=d*.5;s.since=0;pulse2(.5+.5*F,110);a.k==='kick'?Snd.kick(F):Snd.hit(.4+.6*F,at==='head');o.glee=F>.6?1:0;me.ov.hurt=min(1,me.ov.hurt+.25+d*.035);
  if(at==='head'){s.hp-=d;s.hpm=max(30,s.hpm-d*.35);s.acc+=d;const n=T(me.hp.x-o.root.x,0,me.hp.z-o.root.z).normalize();me.kv.addScaledVector(n,.5+F*.7);me.roll+=(a.s==='L'?-1:1)*(.05+.1*F)*(a.o?1.4:.7);me.nod+=(a.u>0?.12:-.05)*F;if(s.acc>20)me.ov.stun=1;me.cutN+=d;if(S.blood&&me.cutN>30&&random()<.3){me.cutN=0;me.ov.blood=min(.9,me.ov.blood+.38);toast('You are cut');paint(MB.m,T(rnd(-.05,.05),1.36,.1),.06,{blood:.9})}
   if(!VR())me.pitch+=rnd(-.02,.05);const g=gloveO[a.s];if(me.ov.blood>.1)paint(a.s==='L'?mGloveL:mGloveR,T(0,.045,0),.04,{blood:.5},g.geometry)}
  else if(at==='body'){s.body=max(0,s.body-d*.9);s.st-=d*.9;Snd.grunt(.5);paint(MB.m,T((a.s==='L'?-1:1)*rnd(.03,.12),rnd(1.1,1.28),.1),.075,{bruise:.18+.3*F})}else{paint(MB.m,T(.12,rnd(.52,.64),.05),.08,{bruise:.25+.35*F});s.leg=max(0,s.leg-d);me.ov.hurt*=.6}
  if(G.phase!=='fight')return;
- if(s.hp<=0||s.body<=0&&at==='body'){if(G.pos==='bottom')return finish('op','TKO, ground and pound');if(s.kd>=2)return finish('op','Knockout');s.kd++;G.tot.op.kd++;G.rs[1]+=14;s.hp=max(s.hp,30);s.body=max(s.body,30);toast('You are down!',2);Net.ev({e:'kd'});Snd.slam();Snd.roar(1.2);goBottom()}}
+ if(s.hp<=0||s.body<=0&&at==='body'){if(G.pos==='bottom')return finish('op','TKO, ground and pound');if(s.kd>=2)return finish('op','Knockout');s.kd++;G.tot.op.kd++;G.rs[1]+=14;s.hp=max(s.hp,38);s.body=max(s.body,30);toast('You are down!',2);Net.ev({e:'kd'});Snd.slam();Snd.roar(1.2);goBottom()}}
 
 /* ---------- changing position ---------- */
 // Position changes: with g they are a short first-person scene (d seconds), without it a blink.
@@ -530,9 +530,9 @@ function boom(k,p){me.trm=min(1.15,max(me.trm,k));me.flash=max(me.flash||0,VR()?
  for(let i=0;i<9*k;i++)Gore.spray(T(p.x+rnd(-.25,.25),.1,p.z+rnd(-.25,.25)),T(rnd(-1,1),.8,rnd(-1,1)),7,2.6,0);if(o.cuts.length)Gore.spray(o.x[3],T(0,1,0),14,1.8)}
 // the spike of a power slam: his upper back hits first, the rest of him is still in the air
 function spike(){me.hitd=1;me.pf={p:me.hp.clone(),y:me.yaw};Rec.mark(me.pow?9:8,me.pow?'Huge power slam':'Power slam',2.1);Snd.ooh(1);boom(me.pow?1.15:1,o.x[1]);Snd.grunt(1);Snd.roar(1.8);G.slow=.42;paint(mBody,T(rnd(-.06,.06),1.36,-.12),.15,{bruise:.5});o.gut=1.2;soft[2]=soft[3]=.1;o.v[2].y+=2;for(const i of [8,9])o.v[i].add(T(rnd(-2,2),2.4,rnd(-1,1)))}
-function slamDown(){const s=o.s,pw=me.sl==='power',d=(10+7*(me.s.st/100))*(pw?1.2:1)*(me.pow?1.35:1)/G.f.tough,done=me.hitd;me.pf=null;if(!done){for(let i=0;i<18;i++){o.v[i].multiplyScalar(.25);o.v[i].y=i>11?-3.5:i===2||i===3?2.1:i>5&&i<10?rnd(1.8,2.8):rnd(1.1,1.6)}}
+function slamDown(){const s=o.s,pw=me.sl==='power',d=(4.5+3*(me.s.st/100))*(pw?1.2:1)*(me.pow?1.35:1)/G.f.tough,done=me.hitd;me.pf=null;if(!done){for(let i=0;i<18;i++){o.v[i].multiplyScalar(.25);o.v[i].y=i>11?-3.5:i===2||i===3?2.1:i>5&&i<10?rnd(1.8,2.8):rnd(1.1,1.6)}}
  setTimeout(()=>{if(o.mode!=='stand'){Snd.slam(.45);me.trm=min(1,me.trm+.22);Dust.puff(o.x[0].x,o.x[0].z,.4)}},done?60:260);if(!done){Rec.mark(6,'Slam',1.9);Snd.ooh(.8);boom(1,o.x[1]);Snd.grunt(1);G.slow=.5;paint(mBody,T(rnd(-.08,.08),1.3,-.12),.13,{bruise:.4})}me.dip=done?0:.12;G.rs[0]+=pw?11:8;G.slams=(G.slams||0)+1;
- toast(pw?(me.pow?'Huge power slam!':'Power slam!'):'Slammed!');Snd.roar(1.5);o.mode='ground';me.hitd=0;s.st-=22;s.body=max(6,s.body-14);o.gut=1.2;o.limp=.03;goTop({d:1,up:.08,hold:done?.3:.42});hurtHim(d,.4,'slam',T(0,-1,0));Net.ev({e:'slam',d:+(d*1.1).toFixed(1)});if(G.phase==='fight')o.s.stun=1.2}
+ toast(pw?(me.pow?'Huge power slam!':'Power slam!'):'Slammed!');Snd.roar(1.5);o.mode='ground';me.hitd=0;s.st-=12;s.body=max(6,s.body-6);o.gut=1.2;o.limp=.03;goTop({d:1,up:.08,hold:done?.3:.42});hurtHim(d,.4,'slam',T(0,-1,0));Net.ev({e:'slam',d:+(d*1.1).toFixed(1)});if(G.phase==='fight')o.s.stun=.6}
 function goBottom(){release();G.hold=null;me.kick=null;o.atk=null;s0();G.pos='bottom';G.esc=0;G.idle=0;o.mode='top';o.limp=1;o.tm=1.6;G.tot.op.td++;if(Net.on)G.rs[1]+=6;const d=T(o.root.x-me.hp.x,0,o.root.z-me.hp.z).normalize(),y=Math.atan2(d.x,d.z);const p=TC(me.hp);cage(p,AP-.8);o.root.set(p.x+d.x*.8,0,p.z+d.z*.8);cage(o.root,AP-.5);o.yaw=y+PI;o.rv.set(0,0,0);o.kn.set(0,0,0);view(p.x,p.z,.47,y,null,{d:1.05,fall:1,pb:.6,roll:.2});me.jump.pitch=.6;hint(VR()?'Block the shots. Shove his chest with both hands or hammer X / A to escape':'Hold Space to block. Hammer Q and E to escape',7)}
 function standUp(msg){Net.ev({e:'up'});release();G.hintT=0;G.hold=null;G.slip=0;if(msg)toast(msg);o.atk=null;s0();const top=G.pos==='top';G.pos='stand';G.sub=0;o.mode='rise';o.tm=1.15;o.from=o.x.map(v=>v.clone());const d=T(me.hp.x-o.root.x,0,me.hp.z-o.root.z);if(d.length()<.05)d.copy(fwd(o.yaw));d.normalize();if(top)d.copy(fwd(o.yaw));o.yaw=Math.atan2(d.x,d.z);const p=TC(o.root).addScaledVector(d,1.45);if(cage(p,AP-.45)){o.root.copy(p).addScaledVector(d,-1.45);cage(o.root,AP-.45)}view(p.x,p.z,null,Math.atan2(-d.x,-d.z),null,{d:.95,pb:-.25,roll:.12});me.jump.pitch=-.05}
 function tryShoot(){if(me.shoot>0||me.s.st<12)return;if(G.pos==='clinch'&&o.mode==='stand'){me.s.st-=12;if(random()<shotOdds()+.12)lift();else{toast('He blocks the throw',1);o.kn.addScaledVector(fwd(me.yaw),1.4);release();G.pos='stand';Snd.block();o.next=.3}return}if(G.pos!=='stand')return;if(o.mode==='down'){if(horiz(me.hp,o.x[0])<1.8){Snd.whoosh(.6);goTop();toast('Ground and pound')}else hint('Get closer first',1.5);return}if(o.mode!=='stand')return;me.shoot=.5;me.s.st-=11;Snd.whoosh(.7);const d=T(o.root.x-me.hp.x,0,o.root.z-me.hp.z).normalize();me.sd=V().copy(d)}
@@ -569,7 +569,7 @@ function ai(dt){const s=o.s,f=G.f,d=T(me.hp.x-o.root.x,0,me.hp.z-o.root.z),dist=
   if(live&&G.pos==='clinch'&&!Net.on){G.clinchT-=dt;o.rv.addScaledVector(d,clamp((dist-.56)*7,-2.4,2.4));if(!o.atk&&o.next<=0&&s.stun<=0){o.next=rnd(1.1,2.2)*D().rate;begin(pick(['knee','bodyL','upper']))}if(G.clinchT<0){G.pos='stand';release();o.kn.addScaledVector(d,-2.2);toast('He breaks free',1)}}
  }else if(o.mode==='shoot'){o.yaw+=clamp(angDiff(Math.atan2(d.x,d.z),o.yaw),-3*dt,3*dt);const wind=o.tm>.5*D().slow;if(!wind)o.rv.addScaledVector(d,dist>.45?3.1:0);
   let stuff=0;for(const h of [me.H.L,me.H.R])if(h.press>.03||h.grab>=0&&h.grab<4)stuff+=.5;if(IN.mz<-.5)stuff+=.7;if(!wind)o.stf=(o.stf||0)+stuff*dt*5;if(s.acc>13)o.stf=2;
-  if(!wind&&(dist<.62||o.tm<0)){const ok=dist<.8&&(o.stf||0)<.55+f.wres*.5;o.stf=0;if(ok){const big=random()<.25+f.wres*.5;toast(big?'He slams you!':'He takes you down');Snd.roar(1.2);if(big){me.s.hp=max(8,me.s.hp-7*D().dmg);me.s.body=max(8,me.s.body-9*D().dmg);Snd.grunt(.8);me.kick=null;CARRY=2.05;o.mode='carry';o.tm=CARRY}else{Snd.slam();pulse2(1,200);goBottom()}}else{o.mode='stand';o.next=1.2;s.st-=12;if(dist<.9){toast('Stuffed!');G.rs[0]+=3;Snd.roar(.6);o.kn.addScaledVector(d,-1.6)}}}
+  if(!wind&&(dist<.62||o.tm<0)){const ok=dist<.8&&(o.stf||0)<.55+f.wres*.5;o.stf=0;if(ok){const big=random()<.25+f.wres*.5;toast(big?'He slams you!':'He takes you down');Snd.roar(1.2);if(big){me.s.hp=max(8,me.s.hp-4*D().dmg);me.s.body=max(8,me.s.body-5*D().dmg);Snd.grunt(.8);me.kick=null;CARRY=2.05;o.mode='carry';o.tm=CARRY}else{Snd.slam();pulse2(1,200);goBottom()}}else{o.mode='stand';o.next=1.2;s.st-=12;if(dist<.9){toast('Stuffed!');G.rs[0]+=3;Snd.roar(.6);o.kn.addScaledVector(d,-1.6)}}}
  }else if(o.mode==='down'){o.dt+=dt;if(o.dt<.42){o.limp=.1;const h=o.x[0];o.root.set(h.x,0,h.z);cage(o.root,AP-.6)}else{if(!o.dset){o.dset=1;o.yaw=Math.atan2(me.hp.x-o.root.x,me.hp.z-o.root.z);o.roll0=V().copy(o.root)}o.limp=min(.8,o.limp+dt*1.7)}if(o.tm<0&&live){o.dset=0;o.mode='rise';o.tm=1.15;o.from=o.x.map(v=>v.clone());o.root.set(o.x[0].x,0,o.x[0].z);cage(o.root,AP-.45);o.yaw=Math.atan2(me.hp.x-o.root.x,me.hp.z-o.root.z)}
  }else if(o.mode==='rise'){o.limp=smooth(1-o.tm/.9);if(o.tm<=0){o.mode='stand';o.next=1;o.feet={}}
  }else if(o.mode==='tackle'){if(o.tm<0){goTop()}
@@ -834,7 +834,7 @@ const Net={on:0,host:0,peer:null,c:null,opt:{},q:[],tg:null,cur:null,len:0,
   const sb=m.s?[m.s[0]?'Choke':'Armbar',this.num(m.s[1],0,1),this.num(m.s[2],0,1)]:null;if(sb&&!this.sub&&G.pos==='bottom'){toast(sb[0]==='Choke'?'He has your neck!':'He has your arm!',1.6);hint(VR()?'Hammer X and A, or shove him with both hands!':touchMode?'Hammer Kick to get out!':'Hammer Q and E to get out!',5)}this.sub=G.pos==='bottom'?sb:null;if(!this.host&&typeof m.t==='number'&&G.phase==='fight')G.clock=this.num(m.t,0,400)},
  run(m){if(G.phase!=='fight')return;const s=me.s,k=m.e;
   if(k==='hit'){const d=this.num(m.d,0,45),z=m.z,F=this.num(m.F,0,1.3),a={k:m.k?'kick':'p',s:m.s==='L'?'L':'R',raw:d,dmg:d,n:''};takeHit(a,F,z==='body'||z==='leg'?z:'head',z==='guard'?1:0)}
-  else if(k==='slam'){s.hp-=this.num(m.d,0,45);s.hpm=max(30,s.hpm-6);s.body=max(6,s.body-12);s.st=max(0,s.st-20);if(s.hp<=0)finish('op','Knockout, slam')}
+  else if(k==='slam'){s.hp-=this.num(m.d,0,45);s.hpm=max(30,s.hpm-3);s.body=max(6,s.body-6);s.st=max(0,s.st-12);if(s.hp<=0)finish('op','Knockout, slam')}
   else if(k==='lift'){if(G.pos==='top'||G.pos==='bottom')return;const pw=m.k==='power';CARRY=pw?2.84:2.25;toast('He slams you!');Snd.roar(1.2);Snd.grunt(.8);me.kick=null;me.shoot=0;release();G.pos='stand';me.apx=0;o.mode='carry';o.tm=CARRY}
   else if(k==='tackle'){if(G.pos==='top'||G.pos==='bottom')return;toast('He takes you down');me.shoot=0;Snd.slam();pulse2(1,200);goBottom()}
   else if(k==='kd'){if(G.pos==='top'||G.pos==='bottom'&&this.host)return;Rec.mark(5,'Knockdown!',1.1);G.tot.me.kd++;G.rs[0]+=14;Snd.ooh(1,1);goTop();toast('Knockdown!',2)}
