@@ -65,7 +65,7 @@ h2{font-size:18px;margin:12px 0 0}
 <dt>X / A</dt><dd>Left / right kick. Hold to load it, look where it should land, let go. A raised leg checks low kicks</dd>
 <dt>B</dt><dd>Push kick. On the ground: stand up</dd>
 <dt>Y</dt><dd>Shoot a takedown, or drop down on a hurt fighter. Keep it held to lift and slam him. Works from the clinch too, or just heave both hands up. Stick forward: power slam. Back: double-leg slam. Sideways: side slam. Throw both hands down at the top to slam harder</dd>
-<dt>Grips</dt><dd>Close your fists. To grab, rest both hands on his head or shoulders and hold the grips for a moment: that is a clinch, and X / A throw knees. A punch never grabs</dd>
+<dt>Grips</dt><dd>Close your fists. To grab, put your hand on him first, then squeeze. Both hands on his head or shoulders is a clinch, and X / A throw knees. Punching with closed fists does not grab</dd>
 <dt>On top</dt><dd>Both grips on one arm for an armbar, both on his neck for a choke. Then keep squeezing, and pull when he fights it</dd>
 <dt>Both sticks in</dt><dd>Pause</dd></dl>
 <h2>Computer</h2><dl>
@@ -557,7 +557,7 @@ function ai(dt){const s=o.s,f=G.f,d=T(me.hp.x-o.root.x,0,me.hp.z-o.root.z),dist=
   if(live&&Net.on&&G.pos==='clinch'){G.clinchT-=dt;if(G.clinchT<0){G.pos='stand';release();toast('He breaks free',1)}}
   if(live&&G.pos==='stand'&&!Net.on){
    o.strT-=dt;if(o.strT<0){o.strT=rnd(.8,2.4);o.strafe=pick([-1,1,1,-1,0]);o.want=rnd(1.12,1.5)}
-   const press=o.atk||o.queue.length,want=s.stun>0?1.9:press?(o.atk&&o.atk.k==='kick'?1.02:.84):o.want;let sp=s.stun>0?1.1:press?2.5:1.05;sp*=f.spd*(.55+.45*s.leg/100);
+   const press=o.atk||o.queue.length,want=s.stun>0?1.9:press?(o.atk&&o.atk.k==='kick'?1.08:.84):o.want;let sp=s.stun>0?1.1:press?2.5:1.05;sp*=f.spd*(.55+.45*s.leg/100);
    if(!(o.atk&&o.atk.t>o.atk.w+o.atk.e))o.rv.addScaledVector(d,clamp((dist-want)*4,-1,1)*sp);if(!press)o.rv.addScaledVector(T(d.z,0,-d.x),o.strafe*.62*f.spd);
    // read your hands: raise the guard, slip, or answer
    let threat=0;for(const h of [me.H.L,me.H.R])if(h.sp>2.6&&h.vel.dot(d)<-.9)threat=max(threat,h.sp);if(me.kick&&me.kick.st===1)threat=5;
@@ -615,7 +615,7 @@ function pose(dt){const t=o.t,set=(k,v)=>t[I[k]].copy(v),s=o.s,a=o.atk,hx=me.hp;
  py=top?.42+.015*sin(o.rock*1.6):sh?lerp(.9,.6,clamp((1-o.tm)*2.5)):.925-.03*wob-(o.sprawl>0?.22:0)-.16*sin(clamp(o.stag/1.1)*PI)-.2*sin(clamp(o.buckle/.55)*PI)-.1*o.fold;if(carry)py=.95-.4*smooth((1-o.tm/CARRY-.8)/.2);tilt=top?.42+(a?.3*clamp(a.t/a.w)*(a.t<a.w+a.e?1:.4):0)+.03*sin(o.rock*1.1):sh?.85:o.sprawl>0?.6:.17+.1*(1-s.body/100);
  if(G.pos==='clinch')tilt=.26;tilt+=.62*o.fold;if(o.stag>0)tilt+=.25*sin(o.stag*9);if(carry)tilt=.05+.95*smooth((1-o.tm/CARRY-.76)/.24);if(o.slipT>0)sx=o.slip*.24*sin(clamp(1-o.slipT/.34)*PI);if(wob)sx+=sin(o.rock)*(.07+.12*clamp(o.stag));
  if(a&&!kick){const L=a.s==='L';tw=(L?1:-1)*(a.o?(-.35*smooth(w)*(1-u)+.95*act):(-.2*smooth(w)*(1-u)+.75*act));if(a.at==='body')py-=.1*act}
- const ka=kick?smooth(w)*.35*(1-u)+act:0,ks=a&&a.s==='R'?-1:1;if(kick){tw=ks*((-.35*smooth(w)*(1-u))+1.25*act);const hd=a.at==='head'?1.25:a.at==='leg'?.45:.95;tilt-=.34*ka*hd;sx-=ks*.3*ka*hd;py+=.03*ka}
+ const ka=kick?smooth(w)*.35*(1-u)+act:0,ks=a&&a.s==='R'?-1:1;if(kick){tw=ks*.4*act;const hd=a.at==='head'?1.25:a.at==='leg'?.45:.95;tilt-=.34*ka*hd;py+=.03*ka}
  if(win){tilt=0;a0=0}
  const A=(top?0:a0)+tw,cA=cos(A),sA=sin(A),P=L2W(sx*.3,py+bob,0),up=T(sx*.9,cos(tilt),sin(tilt)).normalize(),U=dir(up);
  const N=TC(P).addScaledVector(U,.52),ax=dir(T(cA,0,sA)),SY=TC(U).multiplyScalar(-.06);
@@ -640,10 +640,10 @@ function pose(dt){const t=o.t,set=(k,v)=>t[I[k]].copy(v),s=o.s,a=o.atk,hx=me.hp;
   const other=FT[q==='L'?'R':'L'];ds.addScaledVector(o.rv,.1);if(F.t>=1&&horiz(F.p,ds)>(F.p.distanceTo(ds)>.45?0:.11)&&(!other||other.t>=.7||F.p.distanceTo(ds)>.4)){F.t=0;F.a.copy(F.p)}if(F.t<1){F.t+=dt*(wob?4:6.5);F.b.copy(ds);F.p.lerpVectors(F.a,F.b,smooth(F.t));F.p.y=.075+.055*sin(clamp(F.t)*PI)}
   let Ak=TC(F.p),kp=dir(T(k*.35,0,1)),toe=dir(T(k*.4,-.05,1)).normalize().multiplyScalar(.17),H0=t[I['H'+q]];
   if(top){t[I['K'+q]].copy(L2W(k*.27,.07,.1));t[I['A'+q]].copy(L2W(k*.24,.07,-.3));t[I['T'+q]].copy(L2W(k*.24,.05,-.46));continue}
-  if(kick&&a.s===q||knee&&q==='R'){if(u<.3)a.tg.set(hx.x,a.at==='head'?hx.y-.02:a.at==='body'?hx.y-.5:.5,hx.z);const from=TC(Ak),ch=knee?L2W(k*.1,.5,-.1):L2W(k*.36,a.at==='leg'?.42:a.at==='head'?.86:.74,-.3),tg=knee?L2W(k*.06,.62,.12):TC(a.tg).addScaledVector(dir(T(-k,0,.15)),.1),ct=T().lerpVectors(ch,tg,.45).add(dir(T(k*.72,a.at==='leg'?.0:.1,-.02)));
+  if(kick&&a.s===q||knee&&q==='R'){if(u<.3)a.tg.set(hx.x,a.at==='head'?hx.y-.09:a.at==='body'?hx.y-.5:.5,hx.z);const from=TC(Ak),ch=knee?L2W(k*.1,.5,-.1):L2W(k*.1,a.at==='leg'?.45:a.at==='head'?.95:.74,.24),tg=knee?L2W(k*.06,.62,.12):TC(a.tg).addScaledVector(dir(T(0,0,1)),-.13),ct=T().lerpVectors(ch,tg,.45);
    if(rr>0)Ak.lerpVectors(tg,from,smooth(rr));else if(u>0){const e=u**1.2;Ak.set(0,0,0).addScaledVector(ch,(1-e)**2).addScaledVector(knee?T().lerpVectors(ch,tg,.5):ct,2*e*(1-e)).addScaledVector(tg,e*e)}else Ak.lerpVectors(from,ch,smooth(w));
-   o.pull[I['A'+q]]=2400;o.pull[I['K'+q]]=1300;kp=knee?dir(T(0,.6,1)):dir(T(k*1,a.at==='leg'?.25:.45,.55));toe=dir(T(-k*.55,-.35,.4)).normalize().multiplyScalar(.17)}
-  else if(kick){kp=dir(T(-k*.3-ks*.0,0,1).addScaledVector(T(-ks,0,0),-.9*ka));toe=dir(T(k*.3-(-ks)*1.1*ka,-.05,1-.7*ka)).normalize().multiplyScalar(.17)}
+   o.pull[I['A'+q]]=2400;o.pull[I['K'+q]]=1300;kp=knee?dir(T(0,.6,1)):dir(T(k*.08,.8,1));toe=dir(T(0,.85,.5)).normalize().multiplyScalar(.17)}
+  else if(kick){kp=dir(T(k*.2,0,1));toe=dir(T(k*.55,-.05,1)).normalize().multiplyScalar(.17)}
   ik(H0,Ak,LEN.th,LEN.sh,kp,V_);set('K'+q,V_);set('A'+q,Ak);set('T'+q,Ak.add(toe).setY(max(.03,Ak.y+(kick&&a.s===q?0:-.045))))}
 
  riseUp()}
@@ -688,7 +688,7 @@ function poseChoke(dt,set){const st=G.tight*(.4+.6*G.sub),f=G.burst>0?sin(o.rock
 
 /* ---------- does his strike reach you? ---------- */
 const sD=(p,a,b)=>{const bx=b.x-a.x,by=b.y-a.y,bz=b.z-a.z,t=clamp(((p.x-a.x)*bx+(p.y-a.y)*by+(p.z-a.z)*bz)/(bx*bx+by*by+bz*bz+1e-9));return hypot(p.x-a.x-bx*t,p.y-a.y-by*t,p.z-a.z-bz*t)};
-function hisStrike(){const a=o.atk;if(Net.on||!a||a.done||a.t<a.w+a.e*.25||a.t>a.w+a.e*1.35)return;const kick=a.k==='kick',i=I[(kick?'A':a.n==='knee'?'K':'W')+a.s],p=kick?T().lerpVectors(o.x[i],o.x[i-2],.25):TC(o.x[i]).addScaledVector(T().subVectors(o.x[i],o.x[i-2]).normalize(),a.n==='knee'?0:.09),v=o.v[i].length(),F=clamp(v/(kick?9:7),.25,1);
+function hisStrike(){const a=o.atk;if(Net.on||!a||a.done||a.t<a.w+a.e*.25||a.t>a.w+a.e*1.35)return;const kick=a.k==='kick',i=I[(kick?'A':a.n==='knee'?'K':'W')+a.s],p=kick?TC(o.x[i]).addScaledVector(T().subVectors(o.x[i],o.x[i-2]).normalize(),.09):TC(o.x[i]).addScaledVector(T().subVectors(o.x[i],o.x[i-2]).normalize(),a.n==='knee'?0:.09),v=o.v[i].length(),F=clamp(v/(kick?9:7),.25,1);
  const feet=T(me.hp.x,.3,me.hp.z),chest=T(me.hp.x,me.hp.y-.28,me.hp.z),low=T(me.hp.x,max(.3,me.hp.y-.75),me.hp.z);
  if(a.at!=='leg')for(const h of [me.H.L,me.H.R]){if(h.grab>=0)continue;if(p.distanceTo(h.G)<(kick?.17:.135)||sD(p,h.G,h.El)<.1){a.done=1;o.v[i].multiplyScalar(-.25);if(kick&&F>.6)me.kv.addScaledVector(T(me.hp.x-o.root.x,0,me.hp.z-o.root.z).normalize(),.6);return takeHit(a,F*(kick?1:.7),a.at,h)}}
  if(p.distanceTo(me.hp)<(kick?.21:.175)){a.done=1;return takeHit(a,F,'head')}
@@ -726,11 +726,11 @@ function myBody(dt,f,r){const M=MB,h=me.hp,menu=G.phase==='menu';M.g.visible=!me
  const st=me.koed?'ko':air?'air':me.up?'stand':o.mode==='slam'&&me.sl==='power'&&1-o.tm/SLAM>.5?'kneel':G.pos==='top'?(G.hold&&!(me.jump&&me.jump.u<(G.hold==='choke'?.6:.3))?G.hold:'mount'):G.pos==='bottom'?'bottom':'stand',key=st+(k?k.s:''),q={};
  const down=me.down,kd=me.kd=k&&!k.teep&&!k.knee?k.dr||0:0;let P,N,feet={},tP=0,tN=0;
  if(st==='stand'){const c=clamp(1.68-hy,0,1);P=W(0,max(.3,hy-.75),-.09-.3*c-down*.75);N=W(0,hy-.18,-.1-.05*c-down);
-  if(k&&legs[k.s].on){const H=legs[k.s].H;tP=k.k*1.15*kd;tN=k.k*.55*kd;P=TC(H).addScaledVector(T(r.x*cos(tP)+f.x*sin(tP),0,r.z*cos(tP)+f.z*sin(tP)),-k.k*.09).add(T(0,.05,0));N.addScaledVector(f,-.07-.05*kd).addScaledVector(r,-k.k*.07*kd)}
+  if(k&&legs[k.s].on){const H=legs[k.s].H;tP=k.k*.3*kd;tN=k.k*.16*kd;P=TC(H).addScaledVector(T(r.x*cos(tP)+f.x*sin(tP),0,r.z*cos(tP)+f.z*sin(tP)),-k.k*.09).add(T(0,.05,0));N.addScaledVector(f,-.07-.07*kd)}
   for(const [n,s] of [['L',-1],['R',1]]){const ds=W(s<0?-.14:.18,.075,s<0?.17:-.13).addScaledVector(M.v,.16),ot=M.feet[s<0?'R':'L'];let F=M.feet[n];if(!F||horiz(F.p,ds)>.9)F=M.feet[n]={p:V().copy(ds),a:V(),t:1,y:me.yaw};
    if(F.t>=1&&(horiz(F.p,ds)>.17||abs(angDiff(me.yaw,F.y))>.6)&&(!ot||ot.t>=.55)&&!k){F.t=0;F.a.copy(F.p);F.y0=F.y}
    if(F.t<1){F.t=min(1,F.t+dt*(4.4+2*M.v.length()));const e=smooth(F.t);F.p.lerpVectors(F.a,ds,e);F.p.y=.075+.07*sin(F.t*PI);F.y=F.y0+angDiff(me.yaw,F.y0)*e}
-   const pv=k&&k.s!==n?k.k*kd:0,a=F.y-(s<0?-.12:.6)+pv*1.5,toe=fwd(a);feet[n]={A:TC(F.p),kp:TC(f).addScaledVector(r,s*(s<0?.12:.45)-pv*.9),toe:T(toe.x,-.12,toe.z)}}
+   const pv=k&&k.s!==n?k.k*kd:0,a=F.y-(s<0?-.12:.6)+pv*.55,toe=fwd(a);feet[n]={A:TC(F.p),kp:TC(f).addScaledVector(r,s*(s<0?.12:.45)-pv*.3),toe:T(toe.x,-.12,toe.z)}}
  }else{M.feet={};const L=(x,y,z,kx,ky,kz,tx,ty,tz)=>{for(const [n,s] of [['L',-1],['R',1]])feet[n]={A:W(s*x,y,z),kp:D3(s*kx,ky,kz),toe:D3(s*tx,ty,tz)}};
   if(st==='mount'){const rk=.012*sin(tNow*1.9);P=W(rk,.36,-.3);N=W(0,hy-.18,-.1);L(.27,.075,-.44,0,-.38,.92,.05,-.12,-1)}
   else if(st==='armbar'){const w=.02*sin(tNow*3)+(G.burst>0?.04*sin(tNow*30):0);P=W(0,.19,.13);N=W(0,hy-.19,-.12);L(.2,.22,.98,.15,1,0,0,.9,.4);feet.L.A.y+=w}
@@ -892,7 +892,7 @@ function readInput(){
  if(!VR()){IN.mx=clamp((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,-1,1);IN.mz=clamp((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stick.y,-1,1);me.block=!!keys.Space||IN.block;return}
  const b=(h,i)=>!!(h.pad&&h.pad.buttons[i]&&h.pad.buttons[i].pressed),ax=(h,i)=>{const a=h.pad&&h.pad.axes;if(!a||!a.length)return 0;const v=a.length>=4?a[i+2]:a[i];return abs(v)<.16?0:v},L=me.H.L,Rr=me.H.R,ed=(k,v)=>{const r=v&&!prev[k];prev[k]=v;return r};
  IN.mx=ax(L,0);IN.mz=-ax(L,1);const tx=ax(Rr,0);IN.turnS=0;if(S.turn===1)IN.turnS=-tx;else{if(abs(tx)>.6&&!turnLatch){turnLatch=1;if(G.pos==='stand'||G.phase!=='fight')turnRig(-Math.sign(tx)*PI/6)}if(abs(tx)<.35)turnLatch=0}
- for(const h of [L,Rr]){h.raw=b(h,1);if(!h.raw)h.grip=false;else if(h.grab>=0||G.hold)h.grip=true}IN.kL=b(L,4);IN.kR=b(Rr,4);if(ed('B',b(Rr,5)))IN.teep=true;IN.shootH=b(L,5);if(ed('Y',b(L,5)))IN.shoot=true;if(ed('P',b(L,3)&&b(Rr,3))&&playing())pause();
+ for(const h of [L,Rr]){h.was=h.raw;h.raw=b(h,1);if(h.raw&&!h.was)h.fresh=.5;if(!h.raw)h.grip=false;else if(h.grab>=0||G.hold)h.grip=true}IN.kL=b(L,4);IN.kR=b(Rr,4);if(ed('B',b(Rr,5)))IN.teep=true;IN.shootH=b(L,5);if(ed('Y',b(L,5)))IN.shoot=true;if(ed('P',b(L,3)&&b(Rr,3))&&playing())pause();
  for(const h of [L,Rr]){h.trg=ed('t'+h.s,b(h,0)||b(h,4)&&(menu||TV.on))}}
 
 /* ---------- moving you, your arms and your legs ---------- */
@@ -927,7 +927,7 @@ function player(dt){const s=me.s;
  me.trm=max(0,me.trm-dt*(me.trm>.5?.95:1.25));const sk=me.trm*me.trm*(paused?0:1),n1=sin(tNow*67)+.6*sin(tNow*113+1),n2=sin(tNow*73+2)+.6*sin(tNow*101+4),n3=sin(tNow*59+5)+.6*sin(tNow*127+3);
  {const v=VR()?sk*n1*(S.comfort?.006:.016):0;rig.position.y+=v-(me.vs||0);me.vs=v}
  if(!VR()){const j=me.jolt*.1,kk=me.kick,kd=kk?(kk.st===0?.35*clamp(kk.t*5):1-smooth((kk.st===2?kk.t-(kk.ht||0):0)/.24)):0;me.kr=(me.kr||0)+(kd-(me.kr||0))*min(1,dt*12);const kp=me.pitch<-.4?0:me.kAt==='leg'?-.42:me.kAt==='head'?.02:-.27,ks=me.kS||1;
-  cam.position.set(sk*n2*.03-ks*.07*(me.kS?me.kr:0),1.68-me.dip+sk*n1*.035,.07*(me.kS?me.kr:0));cam.rotation.set(clamp(me.pitch+me.nod+(kk&&kk.knee?-.25:kp)*me.kr+rnd(-j,j)+sk*n1*.05,-1.5,1.4),sk*n2*.03+me.hd,me.roll+sk*n3*.055+me.cr-ks*(me.kS?.13:.05)*me.kr+rnd(-j,j))}
+  cam.position.set(sk*n2*.03-ks*.07*(me.kS?me.kr:0),1.68-me.dip+sk*n1*.035,.07*(me.kS?me.kr:0));cam.rotation.set(clamp(me.pitch+me.nod+(kk&&kk.knee?-.25:kp)*me.kr+rnd(-j,j)+sk*n1*.05,-1.5,1.4),sk*n2*.03+me.hd,me.roll+sk*n3*.055+me.cr+rnd(-j,j))}
  if(me.jump&&me.jump.d){if(!paused)glide(me.jump,dt)}else if(me.jump){me.jump.t-=dt;if(me.jump.t<=0){const j=me.jump;me.jump=null;doJump(j);me.ov.fadeT=0}}
  if(!VR()&&!me.jump&&o.mode==='down'&&o.dt<1.1&&me.pitch>-.62){const d=max(.7,horiz(me.hp,o.x[1]));me.pitch+=(clamp(-Math.atan2(1.15,d),-.75,-.2)-me.pitch)*min(1,dt*3.5)}
  if(!VR()&&!me.jump&&!me.cheer&&o.mode==='ko'&&G.phase==='over')me.pitch+=(-.62-me.pitch)*min(1,dt*4);
@@ -959,7 +959,7 @@ const HE=new THREE.Euler(0,0,0,'YXZ'),HQ=new THREE.Quaternion(),handQ=()=>{HE.se
 const turnRF=(x,y,z)=>{const f=fwd(me.yaw);return T(-f.z*x+f.x*z,y,f.x*x+f.z*z)};
 const BQ=new THREE.Quaternion(),BM=new THREE.Matrix4(),CQ=new THREE.Quaternion(),dirV=(x,y,z)=>T(x,y,z).applyQuaternion(CQ);
 function flatHand(h,dt){handQ();const w=(x,y,z)=>dirV(x,y,z).add(me.hp),b=me.block,bob=sin(tNow*2.2+h.sg)*.006,kk=me.kick,kw=kk&&!kk.teep&&!kk.knee?kk.dr||0:0,tp=G.pos==='top'&&!G.hold&&!b&&!me.jump&&o.mode==='ground',base=b?w(h.sg*.075,-.05+(me.pitch<-.4?.05:0),-.27):tp?(h.s==='L'?TC(o.x[1]).add(turnV(-.09,.17,.1)):w(.23,-.13,-.26)):w(h.sg*.17,(h.s==='L'?-.2:-.235)+bob,h.s==='L'?-.44:-.36);
- let y=b?dirV(-h.sg*.12,1,-.25):dirV(-h.sg*.22,.42,-.85),palm=dirV(-h.sg,b?0:-.35,b?.5:0);h.fk=0;if(tp&&h.s==='L'){y=turnV(.3,.1,-1);palm=T(0,-1,0)}if(kw&&!h.anim){if(kk.s===h.s){base.lerp(TC(me.hp).add(turnRF(h.sg*.42,-.62,-.02)),kw);y.lerp(turnRF(h.sg*.3,-1,.1),kw)}else base.lerp(w(h.sg*.06,-.14,-.27),kw)}
+ let y=b?dirV(-h.sg*.12,1,-.25):dirV(-h.sg*.22,.42,-.85),palm=dirV(-h.sg,b?0:-.35,b?.5:0);h.fk=0;if(tp&&h.s==='L'){y=turnV(.3,.1,-1);palm=T(0,-1,0)}if(kw&&!h.anim){if(kk.s===h.s){base.lerp(TC(me.hp).add(turnRF(h.sg*.34,-.48,.12)),kw*.8);y.lerp(turnRF(h.sg*.3,-1,.1),kw)}else base.lerp(w(h.sg*.06,-.14,-.27),kw)}
  const a=h.anim;
  if(o.mode==='carry'&&me.inv>.35){h.anim=null;h.T.lerp(TC(me.hp).add(turnRF(h.sg*(.36+.05*sin(tNow*11)),-.36,.3)),min(1,dt*9));h.y.lerp(turnRF(h.sg*.35,-1,.35),min(1,dt*9)).normalize();h.palm.lerp(turnRF(0,.2,1),min(1,dt*9)).normalize();return}
  if(me.cheer||me.koed){h.anim=null;h.grip=false;const t=me.koed?TC(me.hp).add(turnRF(h.sg*.5,-.12,.3)):w(h.sg*.34,.2+.05*sin(tNow*7+h.sg),-.62);h.T.lerp(t,min(1,dt*7));h.y.lerp(me.koed?turnRF(h.sg*.6,.1,1):dirV(h.sg*.12,1,-.1),min(1,dt*8)).normalize();h.palm.lerp(me.koed?T(0,1,0):dirV(0,0,-1),min(1,dt*8)).normalize();return}
@@ -989,16 +989,16 @@ function hands(dt,f,r,by){
   const v=T().subVectors(h.T,h.lt).multiplyScalar(1/dt);h.lt.copy(h.T);h.vel.lerp(v,min(1,dt*45));h.sp=max(min(v.length(),14)*.92,h.sp*exp(-dt*13));if(VR()&&h.sp>3.4&&!h.wh){h.wh=1;Net.swing(h.s);Snd.whoosh(clamp(h.sp/9));me.s.st=max(0,me.s.st-.8-h.sp*.3)}if(h.sp<1.6)h.wh=0;
   h.cd-=dt;h.press*=exp(-dt*9);
   // grabbing: a clenched fist is just a fist. It only grabs when the hand has settled on him, slowly, and has not just hit him
-  if(VR()&&h.raw&&h.grab<0&&!G.hold){const q=h.s==='L'?me.H.R:me.H.L;h.still=v.length()<1&&!(h.hot>0)?(h.still||0)+dt:0;h.grip=h.still>.22&&(G.pos==='top'||q.raw)}else if(!h.raw)h.still=0;
+  h.nog=max(0,(h.nog||0)-dt);if(v.length()>3.4&&!me.skip)h.nog=max(h.nog,.25);if(VR()&&h.raw&&h.grab<0&&!G.hold){const q=h.s==='L'?me.H.R:me.H.L;h.still=v.length()<1&&!h.nog?(h.still||0)+dt:0;h.fresh=(h.fresh||0)-dt;h.grip=!h.nog&&(h.fresh>0&&h.sp<2||h.still>.16&&(G.pos==='top'||q.raw))}else if(!h.raw)h.still=0;
   {if(h.anim||h.sp>1.7&&!me.skip)h.hot=.75;else h.hot=max(0,(h.hot||0)-dt);const want=h.grab>=0||G.hold?.8:IN.clinch?.12:h.hot>0||VR()&&h.raw?1:me.block?.6:.2+.04*sin(tNow*1.7+h.sg);h.fist+=(want-h.fist)*min(1,dt*(want>.9?30:6));h.mesh.material.u.uF.value=h.fist}
-  if(h.grip&&h.grab<0&&!h.gl&&!G.hold&&G.phase==='fight'&&o.mode!=='down'){let b=-1,bd=.21;for(const i of !VR()&&G.pos==='stand'?[1,4,5]:GRAB){const d=h.T.distanceTo(o.x[i])*(i<6&&G.pos==='stand'?.6:1);if(d<bd){bd=d;b=i}}if(b>=0){h.grab=b;h.gt=G.pos==='stand'?rnd(1.6,3):99;pulse(h,.5,50);Snd.block()}}
+  if(h.grip&&h.grab<0&&!h.gl&&!G.hold&&G.phase==='fight'&&o.mode!=='down'){let b=-1,bd=VR()?.27:.21;for(const i of !VR()&&G.pos==='stand'?[1,4,5]:GRAB){const d=h.T.distanceTo(o.x[i])*(i<6&&G.pos==='stand'?.6:1);if(d<bd){bd=d;b=i}}if(b>=0){h.grab=b;h.gt=G.pos==='stand'?rnd(1.6,3):99;pulse(h,.5,50);Snd.block()}}
   if(!h.grip){h.grab=-1;h.gl=0}
   if(h.grab>=0){h.gt-=dt;if(h.T.distanceTo(o.x[h.grab])>(VR()?.42:.95)||G.pos==='stand'&&h.gt<0){h.grab=-1;h.gl=1;pulse(h,.8,60)}}
   if(h.grab>=0){h.G.lerp(o.x[h.grab],min(1,dt*30));h.press=.05}
   else if(G.hold||o.mode==='lift'||o.mode==='slam'){const w=VR()&&G.hold&&h.grip?(G.hold==='armbar'?TC(o.x[I.WL]).add(T(0,h.s==='L'?.035:-.05,0)):h.s==='R'?TC(o.x[1]).add(turnV(.13,.04,.12)):TC(o.x[2]).add(turnV(.02,.03,-.12))):h.T;if(w!==h.T){cam.getWorldQuaternion(CQ);if(G.hold==='armbar'){h.y.copy(dirV(-h.sg*.55,.35,-.75)).normalize();h.palm.copy(dirV(-h.sg*.8,0,-.3)).normalize()}else{h.y.copy(h.s==='R'?turnV(1,.12,-.1):turnV(-.8,.5,.25)).normalize();h.palm.copy(h.s==='R'?turnV(0,0,-1):turnV(0,-.2,1)).normalize()}}h.G.lerp(w,min(1,dt*30));h.press=0;h.armed=false}
   else{ // sweep the glove toward your real hand; skin stops it
    const n=clamp(Math.ceil(h.G.distanceTo(h.T)/.035),1,16);let hit=0;for(let i=0;i<n;i++){h.G.addScaledVector(T().subVectors(h.T,h.G),1/(n-i));const c=touch(h.G,.052,Net.on&&!Net.blk&&h.anim);if(!c)continue;hit=1;h.press=max(h.press,c.pen);
-     const vr=TC(h.vel).sub(o.v[c.c.a]),into=-vr.dot(c.n);if(h.armed&&h.cd<=0&&h.sp>1.7&&into>(c.c.n==='arm'?max(.45,h.sp*.62):.45)&&o.mode!=='tackle'&&G.phase!=='menu'){h.armed=false;h.cd=.13;h.hot=.9;const dir=TC(h.vel).normalize().addScaledVector(c.n,-.45).normalize();land('fist',(VR()?min(h.sp,10):min(h.sp,9)*(h.anim?h.anim.k==='str'?(h.s==='L'?.5:.68):.76:.4))*lerp(.7,1,clamp(into/h.sp)),c.c,dir,h,c.pt);if(!VR())me.kv.addScaledVector(dir,-.12)}
+     const vr=TC(h.vel).sub(o.v[c.c.a]),into=-vr.dot(c.n);if(h.armed&&h.cd<=0&&h.sp>1.7&&into>(c.c.n==='arm'?max(.45,h.sp*.62):.45)&&o.mode!=='tackle'&&G.phase!=='menu'){h.armed=false;h.cd=.13;h.hot=.9;h.nog=.55;const dir=TC(h.vel).normalize().addScaledVector(c.n,-.45).normalize();land('fist',(VR()?min(h.sp,10):min(h.sp,9)*(h.anim?h.anim.k==='str'?(h.s==='L'?.5:.68):.76:.4))*lerp(.7,1,clamp(into/h.sp)),c.c,dir,h,c.pt);if(!VR())me.kv.addScaledVector(dir,-.12)}
      h.G.addScaledVector(c.n,c.pen*.8);const pj=min(c.pen*(o.limp<.7?14:9),1.1);push(c.c.a,c.n,-pj*(1-c.t));push(c.c.b,c.n,-pj*c.t)}
    if(!hit)h.out+=dt;else h.out=0;if(!h.armed&&(h.out>.05||h.sp<1.2))h.armed=true}
   // arm, then the elbow as a weapon
@@ -1012,25 +1012,24 @@ function hands(dt,f,r,by){
 const t_=k=>k.t/(k.at==='leg'?.21:.26);
 function kicking(dt,f,r){const k=me.kick;if(!k)return;const s=me.s,hip=TC(me.hp).addScaledVector(r,k.k*.1).addScaledVector(f,-.06);hip.y=max(.45,me.hp.y-.74);
  const drive=k.st===0?0:k.st===1?smooth(k.t/.15):1-smooth((k.t-(k.ht||0))/.26);const rnd_=!k.teep&&!k.knee,dT_=rnd_?(k.st===0?.3*smooth(k.t/.16):k.st===1?lerp(.3,1,smooth(k.t/.17)):1-smooth((k.t-(k.ht||0)-.05)/.3)):0;k.dr=dT_;
- if(rnd_)hip.addScaledVector(f,dT_*.24).addScaledVector(r,-k.k*dT_*.07).add(T(0,dT_*(k.at==='head'?.12:k.at==='body'?.06:0),0));else hip.addScaledVector(f,drive*(k.knee?.2:.26)).add(T(0,drive*.05,0));
- if(k.st===1&&!k.knee&&!k.hit){const gap=horiz(me.hp,o.root)-.92;if(gap>0&&gap<.6&&o.mode==='stand'){const q=TC(f).multiplyScalar(min(1.9,gap*8)*dt);rig.position.add(q);me.hp.add(q)}}
- const at=(x,y,z)=>TC(hip).addScaledVector(r,k.k*x).addScaledVector(f,z).add(T(0,y,0)),full=LEN.th+LEN.sh,round=!k.teep&&!k.knee;me.kS=round?k.k:0;
+ if(rnd_)hip.addScaledVector(f,dT_*.1).addScaledVector(r,-k.k*dT_*.03).add(T(0,dT_*(k.at==='head'?.12:k.at==='body'?.06:0),0));else hip.addScaledVector(f,drive*(k.knee?.2:.26)).add(T(0,drive*.05,0));
+ if(k.st===1&&!k.knee&&!k.hit){const gap=horiz(me.hp,o.root)-(Net.on?.84:.97);if(gap<.6&&o.mode==='stand'){const q=TC(f).multiplyScalar(clamp(gap*8,-1.5,1.9)*dt);rig.position.add(q);me.hp.add(q)}}
+ const at=(x,y,z)=>TC(hip).addScaledVector(r,k.k*x).addScaledVector(f,z).add(T(0,y,0)),full=LEN.th+LEN.sh,round=!k.teep&&!k.knee;me.kS=0;
  if(k.st===0){k.t+=dt;k.ch=clamp(k.t/.5);// where you look is where it goes; a loaded kick at head height goes upstairs, a quick one digs the ribs
   const ey=me.hp,dz=horiz(ey,o.root),y=ey.y+lookV.y/max(.2,hypot(lookV.x,lookV.z))*dz;k.at=k.low?'leg':y>1.34?(k.ch>.6?'head':'body'):y>.82?'body':'leg';me.kAt=k.at;if(k.ch<1&&floor(k.t*12)!==floor((k.t-dt)*12))pulse(me.H[k.s],.12+.2*k.ch,18);
-  const e=smooth(k.t/.13);const lo=k.at==='leg'?-.4:k.at==='head'?-.08:-.2;k.p=V().copy(at(lerp(.04,.3,e),lerp(-.84,lo,e),lerp(-.1,-.24,e)));if(!(k.s==='L'?IN.kL:IN.kR)&&k.t>.11){k.st=1;k.t=0;k.w=V().copy(k.p);k.sw=VR()?clamp(me.H[k.s].sp/7)*.25:0;s.st-=k.at==='head'?10:7;Snd.whoosh(.9);k.hit=0}}
+  const e=smooth(k.t/.13);const lo=k.at==='leg'?-.42:k.at==='head'?.02:-.2;k.p=V().copy(at(lerp(.04,.02,e),lerp(-.84,lo,e),lerp(-.1,.26,e)));if(!(k.s==='L'?IN.kL:IN.kR)&&k.t>.11){k.st=1;k.t=0;k.w=V().copy(k.p);k.sw=VR()?clamp(me.H[k.s].sp/7)*.25:0;s.st-=k.at==='head'?10:7;Snd.whoosh(.9);k.hit=0}}
  else{k.t+=dt;const e=k.teep?.18:k.knee?.16:k.at==='leg'?.21:.26,t=k.t/e;if(!k.tg){const w=k.at==='head'?T().lerpVectors(o.x[2],o.x[3],.4):k.at==='body'?T().lerpVectors(o.x[0],o.x[1],k.teep?.5:.5):T().lerpVectors(o.x[k.k>0?11:10],o.x[k.k>0?13:12],.55);const d=TC(w).sub(hip),l=d.length();if(l>1.5||d.dot(f)<0)w.copy(at(-.1,k.at==='head'?.68:k.at==='body'?.2:-.42,.75));k.tg=V().copy(w);k.p=k.p||V().copy(at(.06,-.24,.2));k.w=k.w||V().copy(k.p);if(k.knee){const hd=o.x[2].y<1.5;k.tg.copy(hd?o.x[3]:T().lerpVectors(o.x[0],o.x[1],.35))}}
   const dT=TC(k.tg).sub(hip),L=dT.length();dT.normalize();const reach=min(full*.985,L+(round?.1:.14)),q=clamp(t),a0=TC(k.p).sub(hip),r0=a0.length()/full;a0.normalize();
-  if(k.st===1){if(round){const mid=TC(dT).multiplyScalar(.5).addScaledVector(r,k.k*1.15).add(T(0,k.at==='leg'?-.12:k.at==='head'?.3:.16,0)).normalize(),end=TC(dT).addScaledVector(r,-k.k*.34).normalize(),u=q**1.7,dd=T(0,0,0).addScaledVector(a0,(1-u)**2).addScaledVector(mid,2*u*(1-u)).addScaledVector(end,u*u).normalize(),ext=lerp(max(.42,r0)*full,reach,smooth((q-.3)/.6));k.w.copy(hip).addScaledVector(dd,ext)}
-   else{const u=q**1.6;k.w.lerpVectors(k.p,TC(hip).addScaledVector(dT,reach),u)}if(t>=1)k.end=1}
-  if(k.st===2){const q2=clamp((k.t-(k.ht||e)-(round?.06:0))/.36),fold=round?at(.3,k.at==='leg'?-.5:-.32,.1):at(.1,-.3,.22),dn=at(.05,-.84,-.1);k.w.lerpVectors(TC(k.last).lerp(fold,smooth(q2*1.9)),dn,smooth(q2*1.7-.7));if(q2>=1){me.kick=null;return}}}
- const A=k.st===0?TC(k.p):TC(k.w),kp=k.knee?T(0,.4,0).addScaledVector(f,1):k.teep?TC(f).add(T(0,.8,0)):TC(f).multiplyScalar(k.st===2?.7:.45).addScaledVector(r,k.k*(k.st===2?.6:1)).add(T(0,k.at==='leg'?.2:.5,0));
+  if(k.st===1){{const u=round?q**1.35:q**1.6;k.w.lerpVectors(k.p,TC(hip).addScaledVector(dT,round?min(full*.995,max(reach,full*.97)):reach),u)}if(t>=1)k.end=1}
+  if(k.st===2){const q2=clamp((k.t-(k.ht||e)-(round?.06:0))/.36),fold=round?at(.03,k.at==='leg'?-.45:-.22,.28):at(.1,-.3,.22),dn=at(.05,-.84,-.1);k.w.lerpVectors(TC(k.last).lerp(fold,smooth(q2*1.9)),dn,smooth(q2*1.7-.7));if(q2>=1){me.kick=null;return}}}
+ const A=k.st===0?TC(k.p):TC(k.w),kp=k.knee?T(0,.4,0).addScaledVector(f,1):k.teep?TC(f).add(T(0,.8,0)):TC(f).addScaledVector(r,k.k*.06).add(T(0,.8,0));
  if(k.knee&&k.st>0){hip.y+=drive*.1;const K=TC(A).sub(hip);K.setLength(LEN.th).add(hip);leg.K.copy(K);A.copy(K).add(T(0,-1,0).addScaledVector(f,-.45).setLength(LEN.sh))}
  else ik(hip,A,LEN.th,LEN.sh,kp,leg.K);const A0=k.st===1&&k.live?TC(leg.A):TC(A),K0=k.st===1&&k.live?TC(leg.kP||leg.K):TC(leg.K);k.live=k.st===1;leg.A.copy(A);(leg.kP=leg.kP||V()).copy(leg.K);
- if(k.st===1&&!k.hit&&(round?t_(k)>.42:k.t>.05)){const pts=[],ns=6;for(let i=1;i<=ns;i++){const a=T().lerpVectors(A0,A,i/ns),q=T().lerpVectors(K0,leg.K,i/ns);if(k.knee)pts.push(q);else pts.push(a,T().lerpVectors(a,q,.22),T().lerpVectors(a,q,.45))}
+ if(k.st===1&&!k.hit&&(round?t_(k)>.3:k.t>.05)){const pts=[],ns=6;for(let i=1;i<=ns;i++){const a=T().lerpVectors(A0,A,i/ns),q=T().lerpVectors(K0,leg.K,i/ns);if(k.knee)pts.push(q);else pts.push(a,T().lerpVectors(a,q,.22),T().lerpVectors(a,q,.45))}
   const skip=k.knee?2:k.at==='head'&&(Net.on?Net.blk:o.gT>0||o.guard>.5)?0:1;for(const p of pts){const c=touch(p,k.knee?.08:.07,skip);if(!c)continue;if(round&&k.at!=='leg'&&(c.c.n==='thigh'||c.c.n==='shin'))continue;k.hit=1;const pw=k.teep?7.4+2*(s.st/100):k.knee?8.6:(5.4+4.8*k.ch)*(1+k.sw)*(.65+.35*s.leg/100);
-   const dir=(k.teep?TC(f):k.knee?TC(f).add(T(0,.7,0)):TC(r).multiplyScalar(-k.k).addScaledVector(f,.55)).normalize();land(k.knee?'knee':k.teep?'teep':'kick',pw,c.c,dir,null,c.pt);k.st=2;k.last=V().copy(k.knee?leg.K:A);k.ht=k.t;break}}
+   const dir=(k.teep?TC(f):k.knee?TC(f).add(T(0,.7,0)):TC(f).add(T(0,k.at==='head'?.35:.05,0))).normalize();land(k.knee?'knee':k.teep?'teep':'kick',pw,c.c,dir,null,c.pt);k.st=2;k.last=V().copy(k.knee?leg.K:A);k.ht=k.t;break}}
  if(k.st===1&&k.end){k.st=2;k.ht=k.t;k.last=V().copy(A)}
- const sh=TC(A).sub(leg.K);putLeg(k.s,hip,leg.K,A,kp,k.teep?T(0,.8,0).addScaledVector(f,.6):TC(sh).multiplyScalar(1.2).addScaledVector(f,.25).addScaledVector(r,-k.k*.3*(k.dr||0)))}
+ const sh=TC(A).sub(leg.K);putLeg(k.s,hip,leg.K,A,kp,k.teep?T(0,.8,0).addScaledVector(f,.6):T(0,.85,0).addScaledVector(f,.5))}
 
 /* ---------- board: one canvas, shown on the page or floating in VR ---------- */
 const hc=$('hud'),hg=hc.getContext('2d'),hudT=new THREE.CanvasTexture(hc);hudT.colorSpace=THREE.SRGBColorSpace;hudT.generateMipmaps=false;hudT.minFilter=THREE.LinearFilter;
