@@ -104,9 +104,12 @@ const ring=Array.from({length:2048},()=>V());let ri=0;
 const T=(x=0,y=0,z=0)=>ring[ri=(ri+1)&2047].set(x,y,z), TC=v=>T(v.x,v.y,v.z);
 
 /* ---------- settings ---------- */
-const S={diff:1,len:2,turn:0,comfort:1,cine:1,blood:1,level:0,gfx:matchMedia('(pointer:coarse)').matches?1:2,tv:1,voice:1,col:0,tone:0,v:0,name:'',st:0,a:2,b:4,gl:2,hair:0,walk:1,tune:0,look:1,made:0,reach:1,vol:2};
-try{Object.assign(S,JSON.parse(localStorage.getItem('cagenight')||'{}'))}catch(e){}
+const S={diff:1,len:2,turn:0,comfort:1,cine:1,blood:1,level:0,gfx:matchMedia('(pointer:coarse)').matches?1:2,tv:1,voice:1,col:0,tone:0,v:0,name:'',st:0,a:2,b:4,gl:2,hair:0,walk:1,tune:0,look:1,made:0,reach:1,vol:2,snd:5};
+try{const o=JSON.parse(localStorage.getItem('cagenight')||'{}');if(o.vol===0&&o.snd==null)o.snd=0;Object.assign(S,o)}catch(e){}
+S.snd=Number.isFinite(S.snd)?Math.min(10,Math.max(0,Math.round(S.snd))):5;
 if(S.v<2){S.v=2;if(S.level>2)S.level=7}
+// loudness steps from 0 to 10; the middle is a quarter of full power
+const loud=()=>(S.snd/10)**2;
 const save=()=>{try{localStorage.setItem('cagenight',JSON.stringify(S))}catch(e){}};
 const DIFF=[{n:'Easy',dmg:.5,slow:1.45,rate:1.5,def:.55},{n:'Normal',dmg:.85,slow:1.15,rate:1,def:1},{n:'Hard',dmg:1.2,slow:.92,rate:.72,def:1.35}];
 const FOES=[ // m: which MakeHuman man, mix: blended toward another one, fc: his face, bd: his build, tone: skin, hv: hair [kind, clipped, fade, receding], bv: beard [cut, thickness, shadow], tt: ink
@@ -135,11 +138,11 @@ addEventListener('resize',fit);fit();
 const Snd={ctx:null,B:{},base:.02,bed:.5,rT:0,dl:-1,
  init(){if(this.ctx){this.ctx.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;this.wire(new A());this.bake().catch(()=>{})},
  // everything meets in one place: a filter for dull ears, the hall, a limiter, and a soft ceiling so nothing can ever crack
- wire(c){this.ctx=c;const G=(v,to)=>{const g=c.createGain();g.gain.value=v;to&&g.connect(to);return g},cl=c.createWaveShaper(),k=c.createDynamicsCompressor(),cv=c.createConvolver();cl.curve=Float32Array.from({length:1025},(_,i)=>{const x=(i-512)/512*1.5,a=abs(x);return Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))});this.vol=G([0,.4,1][S.vol],G(1/1.5,cl));cl.connect(c.destination);
+ wire(c){this.ctx=c;const G=(v,to)=>{const g=c.createGain();g.gain.value=v;to&&g.connect(to);return g},cl=c.createWaveShaper(),k=c.createDynamicsCompressor(),cv=c.createConvolver();cl.curve=Float32Array.from({length:1025},(_,i)=>{const x=(i-512)/512*1.5,a=abs(x);return Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))});this.vol=G(loud(),G(1/1.5,cl));cl.connect(c.destination);
   k.threshold.value=-13;k.ratio.value=7;k.attack.value=.002;k.release.value=.16;k.knee.value=8;k.connect(this.vol);this.lp=c.createBiquadFilter();this.lp.type='lowpass';this.lp.frequency.value=18000;this.lp.Q.value=.3;this.lp.connect(k);this.out=G(.8,this.lp);this.send=G(.3,cv);this.lp.connect(this.send);cv.connect(k);
   // the hall: a few hard slaps off the walls, then a long tail that loses its top end
   const R=c.sampleRate,L=floor(R*2.2),ir=c.createBuffer(2,L,R);for(let q=0;q<2;q++){const d=ir.getChannelData(q);let y=0;for(let i=0;i<L;i++){const t=i/R,a=.75*exp(-t*3.1);y+=((random()*2-1)-y)*(a*.7+.08);d[i]=y*a*(t<.03?t/.03:1)}for(const [t,g] of [[.021,.5],[.037,.4],[.058,.34],[.083,.26],[.117,.2],[.164,.13]])d[floor((t+q*.0031)*R)]+=g*(q?-.6:.6)}cv.buffer=ir;this.cv=cv;
-  const n=this.noise=c.createBuffer(1,R*3,R),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1;this.gm=G(0,this.out);this.gc=G(0,this.out);this.mus=G(1,this.out)},
+  const n=this.noise=c.createBuffer(1,R*3,R),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1;this.gm=G(0,this.out);this.gc=G(0,this.out);this.mus=G(.6,this.out)},
  env(g,t,a,d,pan){const c=this.ctx,n=c.currentTime+d,v=c.createGain();v.gain.setValueAtTime(1e-4,n);v.gain.linearRampToValueAtTime(g*1.35,n+a);v.gain.exponentialRampToValueAtTime(max(1e-4,g*.012),n+a+t);v.gain.linearRampToValueAtTime(0,n+a+t+.02);if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=clamp(pan,-1,1);v.connect(p).connect(this.out)}else v.connect(this.out);return v},
  burst(f,q,g,t,type='bandpass',d=0,f2=0,a=.001){const c=this.ctx;if(!c)return;if(type!=='highpass')g*=min(6,Math.sqrt(26000*max(q,.6)/f));// narrow noise is weak noise, so make it up
   const s=c.createBufferSource(),b=c.createBiquadFilter(),n=c.currentTime+d;s.buffer=this.noise;b.type=type;b.frequency.setValueAtTime(f,n);b.frequency.exponentialRampToValueAtTime(f2||max(40,f*.3),n+a+t);b.Q.value=q;s.connect(b).connect(this.env(g,t,a,d,rnd(-.15,.15)));s.start(n,random()*2,a+t+.05)},
@@ -165,17 +168,17 @@ const Snd={ctx:null,B:{},base:.02,bed:.5,rT:0,dl:-1,
  heart(p){this.tone(62,40,.34*p,.1);this.tone(54,36,.24*p,.12,'sine',.17)},
  // a clean one on you, heard from inside your own head
  struck(p,head){this.tone(96,34,.3+.4*p,.2);if(head){this.burst(300,.7,.3*p,.2,'lowpass');if(p>.75)this.tone(3150,3090,.03*p,1.6,'sine',.03)}else this.voice(120,70,.1+.08*p,.2,[520,900,2300],1.6)},
- roar(a){const c=this.ctx;if(!c)return;const g=this.gc.gain,n=c.currentTime;if(n<this.rT&&a<this.ra*.7)return;this.ra=a;this.rT=n+.5+a*1.5;g.cancelScheduledValues(n);g.setTargetAtTime(min(.75,.08+.36*a),n,a>1?.1:.2);g.setTargetAtTime(this.base,this.rT,1+.35*a)},
+ roar(a){const c=this.ctx;if(!c)return;const g=this.gc.gain,n=c.currentTime;if(n<this.rT&&a<this.ra*.7)return;this.ra=a;this.rT=n+.5+a*1.5;g.cancelScheduledValues(n);g.setTargetAtTime(min(.42,.05+.22*a),n,a>1?.1:.2);g.setTargetAtTime(this.base,this.rT,1+.35*a)},
  // how lively the hall is between the big moments
- mood(x){const c=this.ctx;if(!c)return;x=clamp(x);this.base=.012+.15*x*x;this.gm.gain.setTargetAtTime(.11+.24*x,c.currentTime,.8);if(c.currentTime>this.rT+2.5)this.gc.gain.setTargetAtTime(this.base,c.currentTime,1.2)},
+ mood(x){const c=this.ctx;if(!c)return;x=clamp(x);this.base=.012+.15*x*x;this.gm.gain.setTargetAtTime((.07+.15*x),c.currentTime,.8);if(c.currentTime>this.rT+2.5)this.gc.gain.setTargetAtTime(this.base,c.currentTime,1.2)},
  ooh(a=1,up=0){if(up&&a>=1)this.one('gasp',.32,rnd(.95,1.05));this.one('ooh',.34*a,(up?1.16:.94)*rnd(.97,1.03),up&&a>=1?.16:0)},
  chant(g=.3){this.one('chant',g,rnd(.96,1.04))},
  drums(bars=2){this.walk(0,bars*2)},
  // entrance music: rendered once per tune, eight bars in and then round and round. It fades by itself when nobody asks for more
  walk(k,s=2.7){const c=this.ctx;if(!c)return;this.wk=k;this.wu=performance.now()+s*1e3;const b=this.B['t'+k];if(!b){this.tune(k);return}const n=c.currentTime;let m=this.mu;if(!m||m.k!==k||n>m.e){if(m)m.g.gain.setTargetAtTime(0,n,.1);m=this.mu={k,s:c.createBufferSource(),g:c.createGain()};m.s.buffer=b;m.s.loop=true;m.s.loopStart=8;m.s.loopEnd=24;m.g.gain.value=0;m.s.connect(m.g).connect(this.mus);m.s.start()}const g=m.g.gain;g.cancelScheduledValues(n);g.setTargetAtTime(.5,n,.06);g.setTargetAtTime(0,n+s,.45);m.e=n+s+.4;m.s.stop(n+s+3)},
- say(t,p=.72,r=1,v=.9){try{if(!S.voice||!S.vol||!this.ctx||!window.speechSynthesis)return;const q=speechSynthesis;if(v<.9&&q.speaking)return;q.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.pitch=p;u.rate=r;u.volume=v*[0,.45,1][S.vol];const w=q.getVoices().filter(v=>/^en/i.test(v.lang)&&/male|david|daniel|guy|fred|alex/i.test(v.name)&&!/female/i.test(v.name)),x=v<.9&&w[1]||w[0];if(x)u.voice=x;q.speak(u)}catch(e){}},
+ say(t,p=.72,r=1,v=.9){try{if(!S.voice||!S.snd||!this.ctx||!window.speechSynthesis)return;const q=speechSynthesis;if(v<.9&&q.speaking)return;q.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.pitch=p;u.rate=r;u.volume=v*min(1,S.snd*.09);const w=q.getVoices().filter(v=>/^en/i.test(v.lang)&&/male|david|daniel|guy|fred|alex/i.test(v.name)&&!/female/i.test(v.name)),x=v<.9&&w[1]||w[0];if(x)u.voice=x;q.speak(u)}catch(e){}},
  dull(x){x=clamp(x);if(this.ctx&&abs(x-this.dl)>.008){this.dl=x;this.lp.frequency.setTargetAtTime(18000*(420/18000)**(x**.7),this.ctx.currentTime,.05)}},
- volume(){if(this.ctx)this.vol.gain.setTargetAtTime([0,.4,1][S.vol],this.ctx.currentTime,.05)},
+ volume(){if(this.ctx)this.vol.gain.setTargetAtTime(loud(),this.ctx.currentTime,.05)},
  /* ---- things too big to play live are rendered once, off to the side ---- */
  async bk(k,s,f,ov=0,pk=.9,sq=0){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,R=32000,c=new O(2,R*(s+ov),R),nb=c.createBuffer(1,R*2,R),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=random()*2-1;const bus=c.createGain();if(sq){const k=c.createDynamicsCompressor();k.threshold.value=-26;k.ratio.value=5;k.attack.value=.004;k.release.value=.14;bus.connect(k).connect(c.destination)}else bus.connect(c.destination);
   const q={c,bus,G:(v,to=bus)=>{const g=c.createGain();g.gain.value=v;g.connect(to);return g},pan:(p,to=bus)=>{if(!c.createStereoPanner)return to;const n=c.createStereoPanner();n.pan.value=p;n.connect(to);return n},F:(type,fr,Q,to=bus)=>{const b=c.createBiquadFilter();b.type=type;b.frequency.value=fr;b.Q.value=Q;b.connect(to);return b},
@@ -1736,7 +1739,7 @@ function drawPanel(){if(!menu)return;const g=pg,m=menu;g.clearRect(0,0,900,1000)
  const La=lay(m);m.items.forEach((it,i)=>{const [X,y0,w,h]=La[i],y=y0+h/2-40;g.fillStyle=hov===i?'#f3ece2':it.go?'#c8202b':'#4a1113';g.fillRect(X,y0,w,h);if(!it.key){g.fillStyle=it.go?'#ffb02e':'#7a3a35';g.fillRect(X,y0,6,h)}g.fillStyle=hov===i?'#26080a':'#f3ece2';g.font=it.go?'48px Fizz,Impact,sans-serif':'700 40px "Barlow Condensed",sans-serif';g.textAlign=it.key?'center':'left';g.fillText(it.l,it.key?X+w/2:it.b?92:76,y+53);if(it.b){g.fillText('‹',62,y+53);g.textAlign='right';g.fillText('›',838,y+53)}if(it.v||it.inp){g.textAlign='right';g.fillText(it.inp?myName():it.v(),808,y+53)}if(it.sw){g.fillStyle=it.sw();g.strokeStyle='#f3ece2';g.lineWidth=4;g.beginPath();g.arc(560,y+40,20,0,7);g.fill();g.stroke()}});pT.needsUpdate=true}
 function vrMenu(){for(const h of [me.H.L,me.H.R])if(h.ln)h.ln.visible=!!menu;if(!menu)return;let nh=-1,by=null;for(const h of [me.H.L,me.H.R]){if(!h.ray)continue;rc.ray.origin.setFromMatrixPosition(h.ray.matrixWorld);rc.ray.direction.set(0,0,-1).transformDirection(h.ray.matrixWorld);const x=rc.intersectObject(panel)[0];if(x){const px=x.uv.x*900,py=(1-x.uv.y)*1000,i=lay(menu).findIndex(([X,Y,w,H])=>px>X&&px<X+w&&py>Y&&py<Y+H);if(i>=0){if(nh<0||h.trg){nh=i;by=h;h.mx=px}}}}
  if(nh!==hov){hov=nh;drawPanel();by&&pulse(by,.2,15)}if(nh>=0&&(me.H.L.trg&&by===me.H.L||me.H.R.trg&&by===me.H.R)){const it=menu.items[nh];pulse(by,.6,30);act(it,it.b&&by.mx<300?-1:1)}}
-const volIt=()=>({l:'Sound',v:()=>['Off','Quiet','Normal'][S.vol],f(){S.vol=(S.vol+1)%3;Snd.volume()}});
+const volIt=()=>({l:'Volume',b:1,v:()=>S.snd?S.snd+' of 10':'Off',f(d=1){S.snd=clamp(S.snd+d,0,10);Snd.volume();Snd.block()}});
 const onoff=k=>()=>S[k]?'On':'Off',cyc=(k,n)=>()=>{S[k]=(S[k]+1)%n};
 S.level=clamp(S.level|0,0,FOES.length-1);let foeI=S.level;
 const cy=(k,n,g)=>d=>{S[k]=(S[k]+d+n)%n;g&&g()};
