@@ -2432,7 +2432,7 @@ const Tx=(g,t,X,Y,s,col='#fff',al='left',mw)=>{g.font=`700 ${s}px "Barlow Conden
 const Bd=(g,x,y,w,h)=>{g.fillStyle='#120306e0';g.fillRect(x,y,w,h);g.fillStyle='#c8202b';g.fillRect(x,y,w,5)};
 // pictures of the men, taken one at a time while you read the menu
 const Port={c:{},q:[],t:0,get(i){return i===-1?Shot.c.me:this.c[i]},want(...L){for(const i of L)if(typeof i==='number'&&i>=0&&this.c[i]===undefined&&!this.q.includes(i))this.q.push(i)},
- step(rd){if(!this.q.length||!menu||menu.you||G.phase!=='menu'||(this.t+=rd)<.3)return;this.t=0;const i=this.q.shift(),was=G.f;try{dress(FOES[i]);this.c[i]=Shot.take(420,520,0,2.3)}catch(e){this.c[i]=null}dress(was);drawPanel()}};
+ step(rd){if(!Shot.ok&&G.phase==='menu'&&!World.on&&Shot.square())Shot.ok=o.x.map(v=>v.clone());if(!this.q.length||!menu||menu.you||G.phase!=='menu'||(this.t+=rd)<.3)return;this.t=0;const i=this.q.shift(),was=G.f;try{dress(FOES[i]);this.c[i]=Shot.take(420,520,0,2.3)}catch(e){this.c[i]=null}dress(was);drawPanel()}};
 function Poster(g,x,y,w,h,e,big){const b=e.main[0],A=Port.get(b.a),B=Port.get(b.b),a=EV.man(b.a).n,c=EV.man(b.b).n;stage(g,x,y,w,h,x+w/2,y+h*.4,[b.t?'#d08a12':'#c0141f','#1546b8','#c08a1c','#3a2a66'][e.ps|0]);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();const ph=h*.72,pw=ph*420/520;if(B)g.drawImage(B,x+w-pw*.86,y+h*.12,pw,ph);if(A){g.save();g.translate(x+pw*.86,0);g.scale(-1,1);g.drawImage(A,0,y+h*.15,pw,ph);g.restore()}const q=g.createLinearGradient(0,y+h*.45,0,y+h*.8);q.addColorStop(0,'#0a020400');q.addColorStop(1,'#0a0204');g.fillStyle=q;g.fillRect(x,y+h*.45,w,h*.55);g.restore();
  fzText(g,e.name,x+w/2,y+h*.115,h*.1,'sun','center',w*.92,/\d/.test(e.name)?{lv:.8}:{});fzText(g,cut(a),x+w/2,y+h*.655,h*.112,'red','center',w*.8);Tx(g,'against',x+w/2,y+h*.725,h*.042,'#ffd9b0','center');fzText(g,cut(c),x+w/2,y+h*.83,h*.112,'ice','center',w*.8);Tx(g,b.t?'For the world title. 5 rounds':'Main event',x+w/2,y+h*.9,h*.048,b.t?'#ffd23d':'#fff','center',w*.92);if(e.lg)Badge(g,x+w*.5,y+h*.24,h*.17,e.lg);if(e.k&&e.k!=='fight'){g.fillStyle=['#c8202b','#1546b8','#8a5a10','#3a2a66'][e.ps|0];g.fillRect(x+w*.18,y+h*.14,w*.64,h*.052);Tx(g,KIND[e.k][0],x+w/2,y+h*.181,h*.042,'#fff','center',w*.6)}Tx(g,e.date?`${kdate(e.date)}. ${e.hall}, ${e.city}`:e.city?`${e.hall}, ${e.city}`:'Your own card',x+w/2,y+h*.96,h*.043,'#e9ddd6','center',w*.94);g.strokeStyle='#ffffff30';g.lineWidth=2;g.strokeRect(x+4,y+4,w-8,h-8)}
 /* the promo: a short trailer, cut to the drums */
@@ -3417,11 +3417,16 @@ const Shot={k:'',c:{},t:0,rt:null,cm:new THREE.PerspectiveCamera(30,1.6,.05,120)
  step(dt){const f=G.f;if(!menu||!(menu.main||menu.card==='foe')||G.phase!=='menu'||!S.made||!f)return;const k=this.key(f,'w');if(k!==this.k){this.k=k;this.t=.35}if(this.c[k]||(this.t-=dt)>0)return;try{this.c[k]=this.take()}catch(e){this.c[k]=null;this.t=1e9}drawPanel()},
  // both men for the poster. You are photographed first, wearing what you picked
  both(){try{const k=this.key(G.f,'p'),q=this.meKey();if(this.c.mk!==q){dress(youFoe());this.c.me=this.take(520,640,.02,2.5);this.c.mk=q;dress(G.f)}this.c[k]=this.c[k]||this.take(520,640,-.02,2.5)}catch(e){dress(G.f)}},
- take(W=640,H=400,off=-.24,far=1.75){const R0=renderer,lin=!VR()&&gq()>1;
+ // which way his face points, and how far his chest agrees
+ front(){return TC(o.x[I.F]).sub(T().lerpVectors(o.x[I.N],o.x[I.H],.6)).setY(0).normalize()},
+ square(){const s=TC(o.x[I.SL]).sub(o.x[I.SR]),u=TC(o.x[I.N]).sub(o.x[I.P]);return o.mode==='stand'&&s.cross(u).setY(0).normalize().dot(this.front())>.6},
+ // he is photographed in his guard: if he happens to be turned away, he borrows the last good stance for one picture
+ take(...a){const k=o.x.map(v=>v.clone());if(!this.square()&&this.ok)o.x.forEach((v,i)=>v.copy(this.ok[i]).sub(this.ok[0]).add(k[0]));sync(0);try{return this.snap(...a)}finally{o.x.forEach((v,i)=>v.copy(k[i]));sync(0)}},
+ snap(W=640,H=400,off=-.24,far=1.75){const R0=renderer,lin=!VR()&&gq()>1;
   // use the very shaders the picture on screen is made with: anything else has to be built first, which can take seconds
   if(!lin&&!this.r8){const t=this.r8=new THREE.WebGLRenderTarget(W,H,{samples:4,colorSpace:THREE.SRGBColorSpace,internalFormat:'RGBA8'});t.isXRRenderTarget=true}
   if(lin&&!this.rt){this.rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4});this.lut=new Uint8ClampedArray(65536);for(let i=0;i<65536;i++){const e=i>>10&31,m=i&1023;let v=i>>15||e===31?(e===31&&!(i>>15)?9:0):e?2**(e-15)*(1+m/1024):2**-14*m/1024;v*=1.7;v=v*(2.51*v+.03)/(v*(2.43*v+.59)+.14);this.lut[i]=255*clamp(v)**(1/2.2)}}const rt=lin?this.rt:this.r8;rt.setSize(W,H);
-  const h=TC(o.x[I.F]),d=T(sin(o.yaw),0,cos(o.yaw)),c=this.cm;c.aspect=W/H;c.updateProjectionMatrix();c.position.set(h.x+d.x*far,h.y-(far>2?.12:.02),h.z+d.z*far);c.lookAt(h.x,h.y-(far>2?.38:.2),h.z);c.setViewOffset(W,H,W*off,0,W,H);
+  const h=TC(o.x[I.F]),d=this.front(),c=this.cm;c.aspect=W/H;c.updateProjectionMatrix();c.position.set(h.x+d.x*far,h.y-(far>2?.12:.02),h.z+d.z*far);c.lookAt(h.x,h.y-(far>2?.38:.2),h.z);c.setViewOffset(W,H,W*off,0,W,H);
   // he and every lamp are on a layer of their own: hiding the hall would hide its lamps, and then every shader is built again
   if(!this.ly){this.ly=1;c.layers.set(3);for(const q of [...scene.children.filter(q=>q.isSkinnedMesh),eyeG,gloveO.L,gloveO.R])q.traverse(k=>k.layers.enable(3));scene.traverse(q=>{if(q.isLight)q.layers.enable(3)})}eyeG.traverse(k=>k.layers.enable(3));
   return this.grab(W,H,c)},
